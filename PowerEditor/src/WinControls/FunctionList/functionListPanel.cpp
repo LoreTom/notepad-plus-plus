@@ -878,44 +878,43 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			_reloadTipStr = pNativeSpeaker->getAttrNameStr(_reloadTipStr.c_str(), FL_FUNCTIONLISTROOTNODE, FL_RELOADLOCALNODENAME);
 			_preferenceTipStr = pNativeSpeaker->getAttrNameStr(_preferenceTipStr.c_str(), FL_FUNCTIONLISTROOTNODE, FL_PREFERENCESLOCALNODENAME);
 
-			const int btnSize = 15;
-			const int pad = 1;
-			const int border = 2;
+const int btnWidth = 15;
+const int btnHeight = 13;
+const int padX = 1;
+const int padY = 2;
+const int border = 2;
 
-			int btnX = (2 + editWidth) - border - btnSize - pad;
-			int btnY = 2 + border + pad;
+int btnX = (2 + editWidth) - border - btnWidth - padX;
+int btnY = 2 + border + padY;
 
 HWND hClearBtn = ::CreateWindowEx(
-	WS_EX_STATICEDGE, WC_STATIC, L"\u00D7",
-	WS_CHILD | WS_VISIBLE | SS_NOTIFY | SS_CENTER | SS_CENTERIMAGE,
-	btnX, btnY, btnSize, btnSize,
+	0, WC_BUTTON, L"\u00D7",
+	WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | BS_FLAT | BS_CENTER | BS_VCENTER,
+	btnX, btnY, btnWidth, btnHeight,
 	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_BTN_CLEAR_SEARC_FUNCLIST), _hInst, nullptr);
 
-			_hSearchEdit = ::CreateWindowEx(
-				WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
-				WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOHSCROLL,
-				2, 2, editWidth, editHeight,
-				_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
+_hSearchEdit = ::CreateWindowEx(
+	WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
+	WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOHSCROLL,
+	2, 2, editWidth, 21,
+	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
 
-			if (_hFontSearchEdit == nullptr)
-			{
-				LOGFONT lf{ _dpiManager.getDefaultGUIFontForDpi() };
-				lf.lfWeight = FW_NORMAL;
-				_hFontSearchEdit = ::CreateFontIndirect(&lf);
-			}
+if (_hFontSearchEdit == nullptr)
+{
+	LOGFONT lf{ _dpiManager.getDefaultGUIFontForDpi() };
+	lf.lfWeight = FW_NORMAL;
+	_hFontSearchEdit = ::CreateFontIndirect(&lf);
+}
 
-			if (_hFontSearchEdit != nullptr)
-			{
-				::SendMessage(_hSearchEdit, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
-				::SendMessage(hClearBtn, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
-			}
+if (_hFontSearchEdit != nullptr)
+{
+	::SendMessage(_hSearchEdit, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
+	::SendMessage(hClearBtn, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
+}
 
-			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
+::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnWidth + 4));
 
 
-			// Right after creating hClearBtn and setting its font:
-			RECT rcMargin{ 0, 0, 0, 2 }; // { left, top, right, bottom } -> shifts text up by 1px
-			::SendMessage(hClearBtn, BCM_SETTEXTMARGIN, 0, reinterpret_cast<LPARAM>(&rcMargin));
 
 
 			_treeView.init(_hInst, _hSelf, IDC_LIST_FUNCLIST);
