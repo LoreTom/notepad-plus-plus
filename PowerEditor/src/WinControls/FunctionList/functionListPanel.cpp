@@ -933,11 +933,12 @@ case WM_DRAWITEM:
 	if (pDraw->CtlID == IDC_BTN_CLEAR_SEARC_FUNCLIST)
 	{
 		bool isPressed = (pDraw->itemState & ODS_SELECTED) != 0;
+
 		::FillRect(pDraw->hDC, &pDraw->rcItem, ::GetSysColorBrush(isPressed ? COLOR_3DLIGHT : COLOR_3DFACE));
-		::DrawEdge(pDraw->hDC, &pDraw->rcItem, isPressed ? EDGE_SUNKEN : EDGE_RAISED, BF_RECT);
+		::FrameRect(pDraw->hDC, &pDraw->rcItem, ::GetSysColorBrush(COLOR_BTNSHADOW));
 
 		RECT rcText = pDraw->rcItem;
-		rcText.bottom -= 2; // Shifts the × up by 1px for exact 2px/2px vertical centering
+		rcText.bottom -= 2;
 
 		HGDIOBJ oldFont = _hFontSearchEdit ? ::SelectObject(pDraw->hDC, _hFontSearchEdit) : nullptr;
 		::SetBkMode(pDraw->hDC, TRANSPARENT);
