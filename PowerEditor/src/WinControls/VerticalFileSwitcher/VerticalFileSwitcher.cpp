@@ -114,7 +114,7 @@ void VerticalFileSwitcher::startColumnSort()
 		sortCompareData sortData = {_fileListView.getHSelf(), _lastSortingColumn, _lastSortingDirection};
 		ListView_SortItemsEx(_fileListView.getHSelf(), ListViewCompareProc, reinterpret_cast<LPARAM>(&sortData));
 	}
-	
+
 	updateHeaderArrow();
 }
 
@@ -386,6 +386,9 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 		{
 			VerticalFileSwitcher::initPopupMenus();
 
+			_hSearchEdit = ::GetDlgItem(_hSelf, IDC_EDIT_DOCLIST_SEARCH);
+			_hClearBtn = ::GetDlgItem(_hSelf, IDC_DOCLIST_SEARCH_CLEAR);
+
 			_fileListView.init(_hInst, _hSelf, IDC_LIST_DOCLIST, _hImaLst);
 			setFontForChild(_fileListView.getHSelf());
 			_fileListView.initList();
@@ -394,12 +397,16 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			::SetWindowSubclass(_hSelf, VerticalFileSwitcher::FileSwitcherNotifySubclass, static_cast<UINT_PTR>(SubclassID::first), reinterpret_cast<DWORD_PTR>(this));
 			::SetWindowSubclass(_fileListView.getHSelf(), VerticalFileSwitcher::ListViewParentNotifyProc, static_cast<UINT_PTR>(SubclassID::first), 0);
 
+			NppDarkMode::autoSubclassAndThemeChildControls(_hSelf);
+
+
 			return TRUE;
 		}
 
 		case NPPM_INTERNAL_REFRESHDARKMODE:
 		{
 			_fileListView.setDarkTheme();
+			NppDarkMode::autoThemeChildControls(_hSelf);
 			return TRUE;
 		}
 
@@ -416,10 +423,10 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 					hitInfo.pt.x = GET_X_LPARAM(lParam);
 					hitInfo.pt.y = GET_Y_LPARAM(lParam);
 
-					::ClientToScreen(getHSelf(), &hitInfo.pt);
+					::ClientToScreen(_fileListView.getHSelf(), &hitInfo.pt);
 					::ScreenToClient(_fileListView.getHSelf(), &hitInfo.pt);
 					ListView_HitTest(_fileListView.getHSelf(), &hitInfo);
-			
+
 					if (hitInfo.iItem != -1)
 					{
 						// Get the actual item info from the ID
@@ -541,7 +548,7 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 				{
 					NppParameters& nppParams = NppParameters::getInstance();
 					NativeLangSpeaker* pNativeSpeaker = nppParams.getNativeLangSpeaker();
-					
+
 					const auto test = reinterpret_cast<LPNMHEADERW>(lParam);
 					HWND hwndHD = ListView_GetHeader(_fileListView.getHSelf());
 					wchar_t HDtext[MAX_PATH] = { '\0' };
@@ -589,7 +596,7 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 		{
 			const int width = LOWORD(lParam);
 			const int height = HIWORD(lParam);
-			_fileListView.reSizeToWH(width, height);
+			layoutControls(width, height);
 			break;
 		}
 
@@ -597,7 +604,7 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 		{
 			if (nbSelectedFiles() == 0 || colHeaderRClick)
 			{
-				::TrackPopupMenu(_hGlobalMenu, 
+				::TrackPopupMenu(_hGlobalMenu,
 					NppParameters::getInstance().getNativeLangSpeaker()->isRTL() ? TPM_RIGHTALIGN | TPM_LAYOUTRTL : TPM_LEFTALIGN,
 					GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), 0, _hSelf, NULL);
 				colHeaderRClick = false;
@@ -607,6 +614,26 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 
 		case WM_COMMAND:
 		{
+			if (id == IDC_DOCLIST_SEARCH_CLEAR)
+			{
+				SetWindowTextW(_hSearchEdit, L"");
+				SetFocus(_hSearchEdit);
+				return TRUE;
+			}
+
+			if (_hSearchEdit != nullptr && (HWND)lParam == _hSearchEdit && HIWORD(wParam) == EN_CHANGE)
+			{
+				const int len = ::GetWindowTextLengthW(_hSearchEdit);
+				std::wstring searchText;
+				if (len > 0)
+				{
+				 searchText.resize(static_cast<size_t>(len), L'\0');
+				 ::GetWindowTextW(_hSearchEdit, searchText.data(), static_cast<int>(searchText.size() + 1));
+				}
+				_fileListView.setFilter(searchText);
+				return TRUE;
+			}
+
 			popupMenuCmd(LOWORD(wParam));
 			break;
 		}
@@ -627,6 +654,50 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			break;
 	}
 	return DockingDlgInterface::run_dlgProc(message, wParam, lParam);
+}
+
+void VerticalFileSwitcher::layoutControls(int width, int height)
+{
+	const int margin = 4;
+	const int editHeight = 20;
+
+	int listLeft = margin / 2;
+	int listTop = editHeight + (margin * 2);
+	int listWidth = width - margin;
+	int listHeight = height - listTop;
+
+	if (listWidth < 0)
+		listWidth = 0;
+	if (listHeight < 0)
+		listHeight = 0;
+
+	::SetWindowPos(_hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+
+	if (_hClearBtn)
+	{
+		int borderX = ::GetSystemMetrics(SM_CXEDGE);
+		int borderY = ::GetSystemMetrics(SM_CYEDGE);
+
+		int btnSize = editHeight - (borderY * 2) - 2;
+		if (btnSize < 0)
+			btnSize = 0;
+
+		bool isRTL = (::GetWindowLongPtr(::GetParent(_hClearBtn), GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
+
+		int btnX = isRTL
+			? (listLeft + borderX + 1)
+			: ((listLeft + listWidth) - borderX - btnSize - 1);
+		int btnY = margin + borderY + 1;
+
+		::SetWindowPos(_hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE);
+
+		if (isRTL)
+			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(btnSize + 4, 0));
+		else
+			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
+	}
+
+	_fileListView.reSizeToWH(listLeft, listTop, listWidth, listHeight);
 }
 
 void VerticalFileSwitcher::initPopupMenus()
@@ -693,13 +764,13 @@ void VerticalFileSwitcher::activateDoc(OpenedDocInfo *odi) const
 {
 	int view = odi->_iView;
 	BufferID bufferID = static_cast<BufferID>(odi->_bufID);
-	
+
 	auto currentView = ::SendMessage(_hParent, NPPM_GETCURRENTVIEW, 0, 0);
 	BufferID currentBufID = reinterpret_cast<BufferID>(::SendMessage(_hParent, NPPM_GETCURRENTBUFFERID, 0, 0));
 
 	if (bufferID == currentBufID && view == currentView)
 		return;
-	
+
 	const auto docPosInfo = static_cast<int>(::SendMessage(_hParent, NPPM_GETPOSFROMBUFFERID, reinterpret_cast<WPARAM>(bufferID), view));
 	int view2set = docPosInfo >> 30;
 	int index2Switch = (docPosInfo << 2) >> 2;
@@ -711,7 +782,7 @@ void VerticalFileSwitcher::closeDoc(OpenedDocInfo *odi) const
 {
 	int view = odi->_iView;
 	BufferID bufferID = static_cast<BufferID>(odi->_bufID);
-		
+
 	const auto docPosInfo = static_cast<int>(::SendMessage(_hParent, NPPM_GETPOSFROMBUFFERID, reinterpret_cast<WPARAM>(bufferID), view));
 	int view2set = docPosInfo >> 30;
 	int index2Switch = (docPosInfo << 2) >> 2;
@@ -724,7 +795,7 @@ SortDirection VerticalFileSwitcher::setHeaderOrder(int columnIndex)
 	HWND hListView = _fileListView.getHSelf();
 	LVCOLUMN lvc{};
 	lvc.mask = LVCF_FMT;
-	
+
 	//strip HDF_SORTUP and HDF_SORTDOWN from old sort column
 	if (_lastSortingColumn != columnIndex && _lastSortingDirection != SortDirection::NONE)
 	{
@@ -734,20 +805,20 @@ SortDirection VerticalFileSwitcher::setHeaderOrder(int columnIndex)
 		{
 			// Get current fmt
 			SendMessage(hListView, LVM_GETCOLUMN, _lastSortingColumn, reinterpret_cast<LPARAM>(&lvc));
-			
+
 			// remove both sort-up and sort-down
 			lvc.fmt = lvc.fmt & (~HDF_SORTUP) & (~HDF_SORTDOWN);
 			SendMessage(hListView, LVM_SETCOLUMN, _lastSortingColumn, reinterpret_cast<LPARAM>(&lvc));
 		}
-		
+
 		_lastSortingDirection = SortDirection::NONE;
 	}
-	
+
 	if (_lastSortingDirection == SortDirection::NONE)
 	{
 		return SortDirection::UP;
 	}
-	
+
 	if (_lastSortingDirection == SortDirection::UP)
 	{
 		return SortDirection::DOWN;
@@ -762,9 +833,9 @@ void VerticalFileSwitcher::updateHeaderArrow()
 	HWND hListView = _fileListView.getHSelf();
 	LVCOLUMN lvc{};
 	lvc.mask = LVCF_FMT;
-	
+
 	SendMessage(hListView, LVM_GETCOLUMN, _lastSortingColumn, reinterpret_cast<LPARAM>(&lvc));
-	
+
 	if (_lastSortingDirection == SortDirection::UP)
 	{
 		lvc.fmt = (lvc.fmt | HDF_SORTUP) & ~HDF_SORTDOWN;
