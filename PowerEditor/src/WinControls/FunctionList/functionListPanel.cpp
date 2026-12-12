@@ -885,11 +885,11 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			int btnX = (2 + editWidth) - border - btnSize - pad;
 			int btnY = 2 + border + pad;
 
-			HWND hClearBtn = ::CreateWindowEx(
-				0, WC_BUTTON, L"\u00D7",
-				WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | BS_CENTER | BS_VCENTER,
-				btnX, btnY, btnSize, btnSize,
-				_hToolbarMenu, reinterpret_cast<HMENU>(IDC_BTN_CLEAR_SEARC_FUNCLIST), _hInst, nullptr);
+HWND hClearBtn = ::CreateWindowEx(
+	WS_EX_STATICEDGE, WC_STATIC, L"\u00D7",
+	WS_CHILD | WS_VISIBLE | SS_NOTIFY | SS_CENTER | SS_CENTERIMAGE,
+	btnX, btnY, btnSize, btnSize,
+	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_BTN_CLEAR_SEARC_FUNCLIST), _hInst, nullptr);
 
 			_hSearchEdit = ::CreateWindowEx(
 				WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
