@@ -887,7 +887,7 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			int btnX = (2 + editWidth) - borderX - btnSize - 1;
 			int btnY = 2 + borderY + 1;
 
-			::CreateWindowEx(
+			HWND hClearBtn = ::CreateWindowEx(
 				0, WC_BUTTON, L"X",
 				WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | BS_FLAT,
 				btnX, btnY, btnSize, btnSize,
@@ -895,24 +895,24 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 
 			_hSearchEdit = ::CreateWindowEx(
 				WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
-				WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOVSCROLL,
+				WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOHSCROLL,
 				2, 2, editWidth, editHeight,
 				_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
-
-			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
-
-			::SetWindowSubclass(_hSearchEdit, funclstSearchEditProc, static_cast<UINT_PTR>(SubclassID::first), 0);
 
 			if (_hFontSearchEdit == nullptr)
 			{
 				LOGFONT lf{ _dpiManager.getDefaultGUIFontForDpi() };
+				lf.lfWeight = FW_NORMAL;
 				_hFontSearchEdit = ::CreateFontIndirect(&lf);
 			}
 
 			if (_hFontSearchEdit != nullptr)
 			{
 				::SendMessage(_hSearchEdit, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
+				::SendMessage(hClearBtn, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
 			}
+
+			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
 
 			_treeView.init(_hInst, _hSelf, IDC_LIST_FUNCLIST);
 			_treeViewSearchResult.init(_hInst, _hSelf, IDC_LIST_FUNCLIST_AUX);
