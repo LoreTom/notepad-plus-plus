@@ -1019,7 +1019,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 				HWND hFocus = reinterpret_cast<HWND>(lParam);
 				if (hMain == hFocus)
 				{
-					MessageBeep(0);
+					
 					switchEditViewTo(MAIN_VIEW);
 					checkClipboard();
 					checkUndoState();
