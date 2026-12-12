@@ -188,12 +188,12 @@ int CALLBACK FunctionListPanel::categorySortFunc(LPARAM lParam1, LPARAM lParam2,
 {
 	wstring* posString1 = reinterpret_cast<wstring*>(lParam1);
 	wstring* posString2 = reinterpret_cast<wstring*>(lParam2);
-	
+
 	size_t pos1 = _wtoi(posString1->c_str());
 	size_t pos2 = _wtoi(posString2->c_str());
 	if (pos1 > pos2)
 		return 1;
-	else 
+	else
 		return -1;
 }
 
@@ -878,10 +878,26 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			_reloadTipStr = pNativeSpeaker->getAttrNameStr(_reloadTipStr.c_str(), FL_FUNCTIONLISTROOTNODE, FL_RELOADLOCALNODENAME);
 			_preferenceTipStr = pNativeSpeaker->getAttrNameStr(_preferenceTipStr.c_str(), FL_FUNCTIONLISTROOTNODE, FL_PREFERENCESLOCALNODENAME);
 
-			_hSearchEdit = CreateWindowEx(WS_EX_CLIENTEDGE, WC_EDIT, NULL,
-								WS_CHILD | WS_VISIBLE | ES_AUTOVSCROLL,
-								2, 2, editWidth, editHeight,
-								_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, 0 );
+			int borderX = ::GetSystemMetrics(SM_CXEDGE);
+			int borderY = ::GetSystemMetrics(SM_CYEDGE);
+			int btnSize = editHeight - (borderY * 2) - 2;
+			if (btnSize < 0)
+				btnSize = 0;
+
+			int btnX = (2 + editWidth) - borderX - btnSize - 1;
+			int btnY = 2 + borderY + 1;
+
+			_hClearBtn = ::CreateWindowEx(
+				0, WC_BUTTON, L"X",
+				WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | BS_FLAT,
+				btnX, btnY, btnSize, btnSize,
+				_hToolbarMenu, reinterpret_cast<HMENU>(IDC_BTN_CLEAR_SEARC_FUNCLIST), _hInst, nullptr);
+
+			_hSearchEdit = ::CreateWindowEx(
+				WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
+				WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOVSCROLL,
+				2, 2, editWidth, editHeight,
+				_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
 
 			::SetWindowSubclass(_hSearchEdit, funclstSearchEditProc, static_cast<UINT_PTR>(SubclassID::first), 0);
 
@@ -899,7 +915,7 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			_treeView.init(_hInst, _hSelf, IDC_LIST_FUNCLIST);
 			_treeViewSearchResult.init(_hInst, _hSelf, IDC_LIST_FUNCLIST_AUX);
 			setTVImageList();
-			
+
 			_treeView.makeLabelEditable(false);
 			_treeViewSearchResult.makeLabelEditable(false);
 
@@ -960,6 +976,13 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 
 			switch (LOWORD(wParam))
 			{
+				case IDC_BTN_CLEAR_SEARC_FUNCLIST:
+				{
+					::SetWindowText(_hSearchEdit, L"");
+					::SetFocus(_hSearchEdit);
+					return TRUE;
+				}
+
 				case IDC_SORTBUTTON_FUNCLIST:
 				{
 					sortOrUnsort();
