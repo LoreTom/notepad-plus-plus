@@ -395,17 +395,13 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			if (btnSize < 0)
 				btnSize = 0;
 
-			::SetWindowPos(_hClearBtn, nullptr, 0, 0, btnSize, btnSize, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+			::SetWindowPos(_hClearBtn, nullptr, 0, 0, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE);
 
 			bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
 			if (isRTL)
-			{
 				::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(btnSize + 4, 0));
-			}
 			else
-			{
 				::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
-			}
 
 			_fileListView.init(_hInst, _hSelf, IDC_LIST_DOCLIST, _hImaLst);
 			setFontForChild(_fileListView.getHSelf());
