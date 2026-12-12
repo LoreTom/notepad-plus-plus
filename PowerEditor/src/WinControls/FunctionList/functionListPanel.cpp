@@ -914,7 +914,7 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 
 
 			// Right after creating hClearBtn and setting its font:
-			RECT rcMargin{ 0, 0, 0, 1 }; // { left, top, right, bottom } -> shifts text up by 1px
+			RECT rcMargin{ 0, 0, 0, 2 }; // { left, top, right, bottom } -> shifts text up by 1px
 			::SendMessage(hClearBtn, BCM_SETTEXTMARGIN, 0, reinterpret_cast<LPARAM>(&rcMargin));
 
 
