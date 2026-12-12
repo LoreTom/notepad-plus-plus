@@ -886,7 +886,7 @@ const int border = 2;
 int btnX = (2 + editWidth) - border - btnSize - pad;
 int btnY = 2 + border + pad;
 
-HWND hClearBtn = ::CreateWindowEx(
+::CreateWindowEx(
 	0, WC_BUTTON, L"\u00D7",
 	WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
 	btnX, btnY, btnSize, btnSize,
@@ -895,7 +895,7 @@ HWND hClearBtn = ::CreateWindowEx(
 _hSearchEdit = ::CreateWindowEx(
 	WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
 	WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOHSCROLL,
-	2, 2, editWidth, editHeight,
+	2, 2, editWidth, 21,
 	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
 
 if (_hFontSearchEdit == nullptr)
@@ -908,7 +908,6 @@ if (_hFontSearchEdit == nullptr)
 if (_hFontSearchEdit != nullptr)
 {
 	::SendMessage(_hSearchEdit, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
-	// ::SendMessage(hClearBtn, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
 }
 
 ::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
