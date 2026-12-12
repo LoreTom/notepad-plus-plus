@@ -797,7 +797,7 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			setDpi();
 			const int editWidth = _dpiManager.scale(100);
 			const int editWidthSep = _dpiManager.scale(105); //editWidth + 5
-			const int editHeight = _dpiManager.scale(20);
+			const int editHeight = _dpiManager.scale(21);
 
 			// Create toolbar menu
 			constexpr DWORD style = WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TRANSPARENT | TBSTYLE_TOOLTIPS;
@@ -878,14 +878,12 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			_reloadTipStr = pNativeSpeaker->getAttrNameStr(_reloadTipStr.c_str(), FL_FUNCTIONLISTROOTNODE, FL_RELOADLOCALNODENAME);
 			_preferenceTipStr = pNativeSpeaker->getAttrNameStr(_preferenceTipStr.c_str(), FL_FUNCTIONLISTROOTNODE, FL_PREFERENCESLOCALNODENAME);
 
-			int borderX = ::GetSystemMetrics(SM_CXEDGE);
-			int borderY = ::GetSystemMetrics(SM_CYEDGE);
-			int btnSize = editHeight - (borderY * 2) - 2;
-			if (btnSize < 0)
-				btnSize = 0;
+			const int btnSize = 15;
+			const int pad = 1;
+			const int border = 2;
 
-			int btnX = (2 + editWidth) - borderX - btnSize - 1;
-			int btnY = 2 + borderY + 1;
+			int btnX = (2 + editWidth) - border - btnSize - pad;
+			int btnY = 2 + border + pad;
 
 			HWND hClearBtn = ::CreateWindowEx(
 				0, WC_BUTTON, L"X",
