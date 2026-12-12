@@ -887,7 +887,7 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			int btnX = (2 + editWidth) - borderX - btnSize - 1;
 			int btnY = 2 + borderY + 1;
 
-			_hClearBtn = ::CreateWindowEx(
+			::CreateWindowEx(
 				0, WC_BUTTON, L"X",
 				WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | BS_FLAT,
 				btnX, btnY, btnSize, btnSize,
@@ -898,6 +898,8 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 				WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOVSCROLL,
 				2, 2, editWidth, editHeight,
 				_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
+
+			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
 
 			::SetWindowSubclass(_hSearchEdit, funclstSearchEditProc, static_cast<UINT_PTR>(SubclassID::first), 0);
 
