@@ -656,9 +656,10 @@ static LRESULT CALLBACK funclstToolbarProc(HWND hwnd, UINT message, WPARAM wPara
 			break;
 		}
 
-		case WM_CTLCOLOREDIT :
+		case WM_CTLCOLOREDIT:
+		case WM_DRAWITEM:
 		{
-			return ::SendMessage(::GetParent(hwnd), WM_CTLCOLOREDIT, wParam, lParam);
+			return ::SendMessage(::GetParent(hwnd), message, wParam, lParam);
 		}
 	}
 	return ::DefSubclassProc(hwnd, message, wParam, lParam);
@@ -878,19 +879,17 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 			_reloadTipStr = pNativeSpeaker->getAttrNameStr(_reloadTipStr.c_str(), FL_FUNCTIONLISTROOTNODE, FL_RELOADLOCALNODENAME);
 			_preferenceTipStr = pNativeSpeaker->getAttrNameStr(_preferenceTipStr.c_str(), FL_FUNCTIONLISTROOTNODE, FL_PREFERENCESLOCALNODENAME);
 
-const int btnWidth = 15;
-const int btnHeight = 13;
-const int padX = 1;
-const int padY = 2;
+const int btnSize = 15;
+const int pad = 1;
 const int border = 2;
 
-int btnX = (2 + editWidth) - border - btnWidth - padX;
-int btnY = 2 + border + padY;
+int btnX = (2 + editWidth) - border - btnSize - pad;
+int btnY = 2 + border + pad;
 
 HWND hClearBtn = ::CreateWindowEx(
 	0, WC_BUTTON, L"\u00D7",
-	WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | BS_FLAT | BS_CENTER | BS_VCENTER,
-	btnX, btnY, btnWidth, btnHeight,
+	WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+	btnX, btnY, btnSize, btnSize,
 	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_BTN_CLEAR_SEARC_FUNCLIST), _hInst, nullptr);
 
 _hSearchEdit = ::CreateWindowEx(
@@ -909,13 +908,10 @@ if (_hFontSearchEdit == nullptr)
 if (_hFontSearchEdit != nullptr)
 {
 	::SendMessage(_hSearchEdit, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
-	::SendMessage(hClearBtn, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
+	// ::SendMessage(hClearBtn, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
 }
 
 ::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnWidth + 4));
-
-
-
 
 			_treeView.init(_hInst, _hSelf, IDC_LIST_FUNCLIST);
 			_treeViewSearchResult.init(_hInst, _hSelf, IDC_LIST_FUNCLIST_AUX);
@@ -931,6 +927,29 @@ if (_hFontSearchEdit != nullptr)
 
 			return TRUE;
 		}
+
+case WM_DRAWITEM:
+{
+	auto* pDraw = reinterpret_cast<LPDRAWITEMSTRUCT>(lParam);
+	if (pDraw->CtlID == IDC_BTN_CLEAR_SEARC_FUNCLIST)
+	{
+		bool isPressed = (pDraw->itemState & ODS_SELECTED) != 0;
+		::FillRect(pDraw->hDC, &pDraw->rcItem, ::GetSysColorBrush(isPressed ? COLOR_3DLIGHT : COLOR_3DFACE));
+		::DrawEdge(pDraw->hDC, &pDraw->rcItem, isPressed ? EDGE_SUNKEN : EDGE_RAISED, BF_RECT);
+
+		RECT rcText = pDraw->rcItem;
+		rcText.bottom -= 2; // Shifts the × up by 1px for exact 2px/2px vertical centering
+
+		HGDIOBJ oldFont = _hFontSearchEdit ? ::SelectObject(pDraw->hDC, _hFontSearchEdit) : nullptr;
+		::SetBkMode(pDraw->hDC, TRANSPARENT);
+		::SetTextColor(pDraw->hDC, ::GetSysColor(COLOR_BTNTEXT));
+		::DrawText(pDraw->hDC, L"\u00D7", 1, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+		if (oldFont)
+			::SelectObject(pDraw->hDC, oldFont);
+		return TRUE;
+	}
+	break;
+}
 
 		case NPPM_INTERNAL_REFRESHDARKMODE:
 		{
