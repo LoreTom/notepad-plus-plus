@@ -896,7 +896,7 @@ HWND hClearBtn = ::CreateWindowEx(
 _hSearchEdit = ::CreateWindowEx(
 	WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
 	WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOHSCROLL,
-	2, 2, editWidth, 21,
+	2, 2, editWidth, editHeight,
 	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
 
 if (_hFontSearchEdit == nullptr)
