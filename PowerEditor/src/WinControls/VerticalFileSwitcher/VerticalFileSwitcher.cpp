@@ -389,6 +389,7 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			_hSearchEdit = ::GetDlgItem(_hSelf, IDC_EDIT_DOCLIST_SEARCH);
 			_hClearBtn = ::GetDlgItem(_hSelf, IDC_DOCLIST_SEARCH_CLEAR);
 			layoutControls(0, 0, true);
+			::SetWindowLongPtr(_hSelf, GWL_EXSTYLE, ::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) | WS_EX_COMPOSITED);
 
 			_fileListView.init(_hInst, _hSelf, IDC_LIST_DOCLIST, _hImaLst);
 			setFontForChild(_fileListView.getHSelf());
