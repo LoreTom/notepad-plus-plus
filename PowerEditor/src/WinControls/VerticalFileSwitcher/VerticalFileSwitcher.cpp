@@ -389,7 +389,6 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			_hSearchEdit = ::GetDlgItem(_hSelf, IDC_EDIT_DOCLIST_SEARCH);
 			_hClearBtn = ::GetDlgItem(_hSelf, IDC_DOCLIST_SEARCH_CLEAR);
 			layoutControls(0, 0, true);
-			::SetWindowLongPtr(_hSelf, GWL_EXSTYLE, ::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) | WS_EX_COMPOSITED);
 
 			_fileListView.init(_hInst, _hSelf, IDC_LIST_DOCLIST, _hImaLst);
 			setFontForChild(_fileListView.getHSelf());
@@ -402,6 +401,11 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			NppDarkMode::autoSubclassAndThemeChildControls(_hSelf);
 
 
+			return TRUE;
+		}
+
+		case WM_ERASEBKGND:
+		{
 			return TRUE;
 		}
 
@@ -673,7 +677,6 @@ void VerticalFileSwitcher::layoutControls(int width, int height, bool fromInit)
 		::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
 		return;
 	}
-
 	int listLeft = margin / 2;
 	int listTop = editHeight + (margin * 2);
 	int listWidth = width - margin;
@@ -684,19 +687,15 @@ void VerticalFileSwitcher::layoutControls(int width, int height, bool fromInit)
 	if (listHeight < 0)
 		listHeight = 0;
 
+	::SetWindowPos(_hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+
 	int borderX = ::GetSystemMetrics(SM_CXEDGE);
 	bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
 
 	int btnX = isRTL ? (listLeft + borderX + 1) : ((listLeft + listWidth) - borderX - btnSize - 1);
 	int btnY = margin + borderY + 1;
 
-	HDWP hdwp = ::BeginDeferWindowPos(2);
-	if (hdwp)
-	{
-		hdwp = ::DeferWindowPos(hdwp, _hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE);
-		hdwp = ::DeferWindowPos(hdwp, _hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE);
-		::EndDeferWindowPos(hdwp);
-	}
+	::SetWindowPos(_hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE);
 
 	_fileListView.reSizeToWH(listLeft, listTop, listWidth, listHeight);
 }
