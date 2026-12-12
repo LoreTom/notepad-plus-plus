@@ -912,6 +912,12 @@ intptr_t CALLBACK FunctionListPanel::run_dlgProc(UINT message, WPARAM wParam, LP
 
 			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
 
+
+			// Right after creating hClearBtn and setting its font:
+			RECT rcMargin{ 0, 0, 0, 1 }; // { left, top, right, bottom } -> shifts text up by 1px
+			::SendMessage(hClearBtn, BCM_SETTEXTMARGIN, 0, reinterpret_cast<LPARAM>(&rcMargin));
+
+
 			_treeView.init(_hInst, _hSelf, IDC_LIST_FUNCLIST);
 			_treeViewSearchResult.init(_hInst, _hSelf, IDC_LIST_FUNCLIST_AUX);
 			setTVImageList();
