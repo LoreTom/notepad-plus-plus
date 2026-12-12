@@ -388,6 +388,21 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 
 			_hSearchEdit = ::GetDlgItem(_hSelf, IDC_EDIT_DOCLIST_SEARCH);
 			_hClearBtn = ::GetDlgItem(_hSelf, IDC_DOCLIST_SEARCH_CLEAR);
+
+if (_hFontSearchEdit == nullptr)
+{
+	LOGFONT lf{ _dpiManager.getDefaultGUIFontForDpi() };
+	lf.lfWeight = FW_NORMAL;
+	_hFontSearchEdit = ::CreateFontIndirect(&lf);
+}
+
+if (_hFontSearchEdit != nullptr)
+{
+	::SendMessage(_hSearchEdit, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
+	::SendMessage(_hClearBtn, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
+}
+
+
 			layoutControls(0, 0, true);
 
 			_fileListView.init(_hInst, _hSelf, IDC_LIST_DOCLIST, _hImaLst);
@@ -648,6 +663,13 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 				::ImageList_Destroy(_hImaLst);
 				_hImaLst = nullptr;
 			}
+
+			if (_hFontSearchEdit != nullptr)
+			{
+				::DeleteObject(_hFontSearchEdit);
+				_hFontSearchEdit = nullptr;
+			}
+
 			break;
 		}
 
@@ -660,12 +682,10 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 void VerticalFileSwitcher::layoutControls(int width, int height, bool fromInit)
 {
 	const int margin = 4;
-	const int editHeight = 20;
-
-	int borderY = ::GetSystemMetrics(SM_CYEDGE);
-	int btnSize = editHeight - (borderY * 2) - 2;
-	if (btnSize < 0)
-		btnSize = 0;
+	const int editHeight = 21;
+	const int btnSize = 15;
+	const int pad = 1;
+	const int border = 2;
 
 	if (fromInit)
 	{
@@ -683,13 +703,12 @@ void VerticalFileSwitcher::layoutControls(int width, int height, bool fromInit)
 		if (listHeight < 0)
 			listHeight = 0;
 
-		int borderX = ::GetSystemMetrics(SM_CXEDGE);
 		bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
 
 		int btnX = isRTL
-			? (listLeft + borderX + 1)
-			: ((listLeft + listWidth) - borderX - btnSize - 1);
-		int btnY = margin + borderY + 1;
+			? (listLeft + border + pad)
+			: ((listLeft + listWidth) - border - btnSize - pad);
+		int btnY = margin + border + pad;
 
 		::SetWindowPos(_hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
 		::SetWindowPos(_hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
