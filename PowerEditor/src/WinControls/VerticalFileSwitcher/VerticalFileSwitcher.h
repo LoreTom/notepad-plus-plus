@@ -134,7 +134,7 @@ private:
 	HWND _hSearchEdit = nullptr;
 	HWND _hClearBtn = nullptr;
 
-	void layoutControls(int width, int height);
+	void layoutControls(int width, int height, bool fromInit = false);
 
 	static COLORREF _bgColor;
 	static LRESULT listViewNotifyCustomDraw(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, const VerticalFileSwitcherListView& flv);
