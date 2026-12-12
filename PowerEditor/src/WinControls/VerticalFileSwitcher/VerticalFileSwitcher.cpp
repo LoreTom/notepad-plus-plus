@@ -404,11 +404,6 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			return TRUE;
 		}
 
-		case WM_ERASEBKGND:
-		{
-			return TRUE;
-		}
-
 		case NPPM_INTERNAL_REFRESHDARKMODE:
 		{
 			_fileListView.setDarkTheme();
@@ -675,29 +670,34 @@ void VerticalFileSwitcher::layoutControls(int width, int height, bool fromInit)
 	if (fromInit)
 	{
 		::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
-		return;
 	}
-	int listLeft = margin / 2;
-	int listTop = editHeight + (margin * 2);
-	int listWidth = width - margin;
-	int listHeight = height - listTop;
+	else
+	{
+		int listLeft = margin / 2;
+		int listTop = editHeight + (margin * 2);
+		int listWidth = width - margin;
+		int listHeight = height - listTop;
 
-	if (listWidth < 0)
-		listWidth = 0;
-	if (listHeight < 0)
-		listHeight = 0;
+		if (listWidth < 0)
+			listWidth = 0;
+		if (listHeight < 0)
+			listHeight = 0;
 
-	::SetWindowPos(_hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+		::SetWindowPos(_hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
+		::RedrawWindow(_hSearchEdit, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_UPDATENOW);
 
-	int borderX = ::GetSystemMetrics(SM_CXEDGE);
-	bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
+		int borderX = ::GetSystemMetrics(SM_CXEDGE);
+		bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
 
-	int btnX = isRTL ? (listLeft + borderX + 1) : ((listLeft + listWidth) - borderX - btnSize - 1);
-	int btnY = margin + borderY + 1;
+		int btnX = isRTL
+			? (listLeft + borderX + 1)
+			: ((listLeft + listWidth) - borderX - btnSize - 1);
+		int btnY = margin + borderY + 1;
 
-	::SetWindowPos(_hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE);
+		::SetWindowPos(_hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE);
 
-	_fileListView.reSizeToWH(listLeft, listTop, listWidth, listHeight);
+		_fileListView.reSizeToWH(listLeft, listTop, listWidth, listHeight);
+	}
 }
 
 void VerticalFileSwitcher::initPopupMenus()
