@@ -132,6 +132,7 @@ private:
 	VerticalFileSwitcherListView _fileListView;
 	HIMAGELIST _hImaLst = nullptr;
 	HWND _hSearchEdit = nullptr;
+	HWND _hFontSearchEdit = nullptr;
 	HWND _hClearBtn = nullptr;
 
 	void layoutControls(int width, int height, bool fromInit = false);
