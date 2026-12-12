@@ -683,9 +683,6 @@ void VerticalFileSwitcher::layoutControls(int width, int height, bool fromInit)
 		if (listHeight < 0)
 			listHeight = 0;
 
-		::SetWindowPos(_hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
-		::RedrawWindow(_hSearchEdit, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_UPDATENOW);
-
 		int borderX = ::GetSystemMetrics(SM_CXEDGE);
 		bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
 
@@ -694,7 +691,11 @@ void VerticalFileSwitcher::layoutControls(int width, int height, bool fromInit)
 			: ((listLeft + listWidth) - borderX - btnSize - 1);
 		int btnY = margin + borderY + 1;
 
-		::SetWindowPos(_hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE);
+		::SetWindowPos(_hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
+		::SetWindowPos(_hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
+
+		::RedrawWindow(_hSearchEdit, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_UPDATENOW);
+		::RedrawWindow(_hClearBtn, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
 
 		_fileListView.reSizeToWH(listLeft, listTop, listWidth, listHeight);
 	}
