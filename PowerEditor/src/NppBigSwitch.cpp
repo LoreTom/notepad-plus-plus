@@ -512,7 +512,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 		{
 			FindersInfo *findInFolderInfo = reinterpret_cast<FindersInfo *>(wParam);
 			Finder * newFinder = _findReplaceDlg.createFinder();
-			
+
 			findInFolderInfo->_pDestFinder = newFinder;
 			bool isOK = findInFinderFiles(findInFolderInfo);
 			return isOK;
@@ -727,7 +727,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			BufferID id = MainFileManager.getBufferFromName(longNameFullpath);
 			if (id != BUFFER_INVALID)
 				result = doReload(id, wParam != 0);
-			
+
 			break; // For relaying this message to other plugin by calling "_pluginsManager.relayNppMessages(message, wParam, lParam)" at the end.
 		}
 
@@ -774,7 +774,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			{
 				_pDocumentListPanel->updateTabOrder();
 			}
-			
+
 			BufferID id = _pEditView->getCurrentBufferID();
 
 			// Notify plugins that current file is about to be closed
@@ -897,7 +897,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 
 			HWND claimed = reinterpret_cast<HWND>(wParam);
 
-			// Enshre the binary identity (full path) via recieved HWND 
+			// Enshre the binary identity (full path) via recieved HWND
 			if (!isSenderTrusted(claimed))
 				return TRUE; // reject: not another trusted instance of this same binary
 
@@ -994,7 +994,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 					size_t maxChars = pCopyData->cbData / sizeof(wchar_t);
 					size_t stringLen = wcsnlen_s(fileNamesW, maxChars);
 
-					// If stringLen equals maxChars, wcsnlen_s hit the limit 
+					// If stringLen equals maxChars, wcsnlen_s hit the limit
 					// without finding a L'\0', meaning it is NOT properly null-terminated
 					if (stringLen >= maxChars)
 					{
@@ -1018,9 +1018,18 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 				HWND hMain = _mainEditView.getHSelf(), hSec = _subEditView.getHSelf();
 				HWND hFocus = reinterpret_cast<HWND>(lParam);
 				if (hMain == hFocus)
+				{
+					MessageBeep(0);
 					switchEditViewTo(MAIN_VIEW);
+					checkClipboard();
+					checkUndoState();
+				}
 				else if (hSec == hFocus)
+				{
 					switchEditViewTo(SUB_VIEW);
+					checkClipboard();
+					checkUndoState();
+				}
 				else
 				{
 					//Other Scintilla, ignore
@@ -1589,18 +1598,18 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			// Close a document without switching to it
 			int whichView = ((wParam != MAIN_VIEW) && (wParam != SUB_VIEW)) ? currentView() : static_cast<int32_t>(wParam);
 			int index = static_cast<int32_t>(lParam);
-			
+
 			// Gotta switch to correct view to get the correct buffer ID
 			switchEditViewTo(whichView);
 
 			// Close the document
 			fileClose(_pDocTab->getBufferByIndex(index), whichView);
-			
+
 			return TRUE;
 		}
 
 		// ADD_ZERO_PADDING == TRUE
-		// 
+		//
 		// version  | HIWORD | LOWORD
 		//------------------------------
 		// 8.9.6.4  | 8      | 964
@@ -1608,10 +1617,10 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 		// 6.9      | 6      | 900
 		// 6.6.6    | 6      | 660
 		// 13.6.6.6 | 13     | 666
-		// 
-		// 
+		//
+		//
 		// ADD_ZERO_PADDING == FALSE
-		// 
+		//
 		// version  | HIWORD | LOWORD
 		//------------------------------
 		// 8.9.6.4  | 8      | 964
@@ -2233,11 +2242,11 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 						switchEditViewTo(SUB_VIEW);
 
 					ContextMenu scintillaContextmenu;
-					
+
 					std::vector<MenuItemUnit>& tmp = nppParam.getContextMenuItems();
 					bool copyLink = (_pEditView->getSelectedTextCount() == 0) && _pEditView->getIndicatorRange(URL_INDIC);
 					scintillaContextmenu.create(hwnd, tmp, _mainMenuHandle, copyLink);
-					
+
 					POINT p{};
 					p.x = GET_X_LPARAM(lParam);
 					p.y = GET_Y_LPARAM(lParam);
@@ -2655,7 +2664,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			}
 
 			_findReplaceDlg.updateFinderScintilla();
-			
+
 			_findReplaceDlg.redraw();
 
 			drawTabbarColoursFromStylerArray();
@@ -2768,7 +2777,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 
 		case NPPM_INTERNAL_EXTERNALLEXERBUFFER:
 		{
-			// A buffer is just applied to an external lexer, let's send a notification to lexer plugin 
+			// A buffer is just applied to an external lexer, let's send a notification to lexer plugin
 			// so the concerning plugin can manage it (associate the buffer & lexer instance).
 			SCNotification scnN{};
 			scnN.nmhdr.code = NPPN_EXTERNALLEXERBUFFER;
@@ -2887,7 +2896,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 							}
 						}
 						::PostMessage(hwnd, NPPM_INTERNAL_WINDOWSSESSIONEXIT, 0, 0); // posting will not block us here
-						return FALSE; // request abort of the shutdown 
+						return FALSE; // request abort of the shutdown
 					}
 				}
 			}
@@ -3495,12 +3504,12 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			{
 				tabIndex = pDt->getCurrentTabIndex();
 			}
-			
+
 			if ((tabIndex >= 0) && (tabIndex < static_cast<int>(pDt->nbItem())))
 			{
 				colorId = pDt->getIndividualTabColourId(tabIndex);
 			}
-			
+
 			return colorId;
 		}
 
@@ -3907,7 +3916,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 		// NEW BEHAVIOUR:
 		// No more file "allowAppDataPlugins.xml"
 		// if doLocal - not allowed. Otherwise - allowed.
-		case NPPM_GETAPPDATAPLUGINSALLOWED: 
+		case NPPM_GETAPPDATAPLUGINSALLOWED:
 		{
 			const wchar_t *appDataNpp = nppParam.getAppDataNppDir();
 			if (appDataNpp[0]) // if not doLocal
@@ -4252,7 +4261,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 		case NPPM_INTERNAL_FOLDSYMBOLBOX:
 		case NPPM_INTERNAL_FOLDSYMBOLNONE:
 		{
-			folderStyle fStyle = 
+			folderStyle fStyle =
 				(message == NPPM_INTERNAL_FOLDSYMBOLSIMPLE) ? FOLDER_STYLE_SIMPLE : \
 				(message == NPPM_INTERNAL_FOLDSYMBOLARROW) ? FOLDER_STYLE_ARROW : \
 				(message == NPPM_INTERNAL_FOLDSYMBOLCIRCLE) ? FOLDER_STYLE_CIRCLE : \
