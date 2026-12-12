@@ -389,25 +389,41 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			_hSearchEdit = ::GetDlgItem(_hSelf, IDC_EDIT_DOCLIST_SEARCH);
 			_hClearBtn = ::GetDlgItem(_hSelf, IDC_DOCLIST_SEARCH_CLEAR);
 
-			const int editHeight = 20;
-			int borderY = ::GetSystemMetrics(SM_CYEDGE);
-			int btnSize = editHeight - (borderY * 2) - 2;
-			if (btnSize < 0)
-				btnSize = 0;
+	const int margin = 4;
+	const int editHeight = 20;
 
-			// 1. Set the button's exact pixel size once
-			::SetWindowPos(_hClearBtn, nullptr, 0, 0, btnSize, btnSize, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+	RECT rcClient{};
+	::GetClientRect(_hSelf, &rcClient);
 
-			// 2. Set the edit margin once so it doesn't trigger repaints during WM_SIZE
-			bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
-			if (isRTL)
-			{
-				::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(btnSize + 4, 0));
-			}
-			else
-			{
-				::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
-			}
+	int listLeft = margin / 2;
+	int listWidth = rcClient.right - margin;
+	if (listWidth < 0)
+		listWidth = 0;
+
+	int borderX = ::GetSystemMetrics(SM_CXEDGE);
+	int borderY = ::GetSystemMetrics(SM_CYEDGE);
+
+	int btnSize = editHeight - (borderY * 2) - 2;
+	if (btnSize < 0)
+		btnSize = 0;
+
+	bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
+
+	int btnX = isRTL
+		? (listLeft + borderX + 1)
+		: ((listLeft + listWidth) - borderX - btnSize - 1);
+	int btnY = margin + borderY + 1;
+
+	::SetWindowPos(_hClearBtn, nullptr, btnX, btnY, btnSize, btnSize, SWP_NOZORDER | SWP_NOACTIVATE);
+
+	if (isRTL)
+	{
+		::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(btnSize + 4, 0));
+	}
+	else
+	{
+		::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
+	}
 
 			_fileListView.init(_hInst, _hSelf, IDC_LIST_DOCLIST, _hImaLst);
 			setFontForChild(_fileListView.getHSelf());
@@ -691,35 +707,9 @@ void VerticalFileSwitcher::layoutControls(int width, int height)
 	if (listHeight < 0)
 		listHeight = 0;
 
-	HDWP hdwp = ::BeginDeferWindowPos(3);
+	::SetWindowPos(_hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE);
 
-	if (hdwp)
-	{
-		hdwp = ::DeferWindowPos(hdwp, _hSearchEdit, nullptr, listLeft, margin, listWidth, editHeight, SWP_NOZORDER | SWP_NOACTIVATE);
-
-		if (_hClearBtn)
-		{
-			int borderX = ::GetSystemMetrics(SM_CXEDGE);
-			int borderY = ::GetSystemMetrics(SM_CYEDGE);
-			int btnSize = editHeight - (borderY * 2) - 2;
-			if (btnSize < 0)
-				btnSize = 0;
-
-			bool isRTL = (::GetWindowLongPtr(_hSelf, GWL_EXSTYLE) & WS_EX_LAYOUTRTL) != 0;
-
-			int btnX = isRTL
-				? (listLeft + borderX + 1)
-				: ((listLeft + listWidth) - borderX - btnSize - 1);
-			int btnY = margin + borderY + 1;
-
-			// SWP_NOSIZE avoids unnecessary button client repaints
-			hdwp = ::DeferWindowPos(hdwp, _hClearBtn, nullptr, btnX, btnY, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-		}
-
-		hdwp = ::DeferWindowPos(hdwp, _fileListView.getHSelf(), nullptr, listLeft, listTop, listWidth, listHeight, SWP_NOZORDER | SWP_NOACTIVATE);
-
-		::EndDeferWindowPos(hdwp);
-	}
+	_fileListView.reSizeToWH(listLeft, listTop, listWidth, listHeight);
 }
 
 void VerticalFileSwitcher::initPopupMenus()
