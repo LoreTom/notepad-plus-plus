@@ -386,7 +386,7 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 		{
 			VerticalFileSwitcher::initPopupMenus();
 
-			_hSearchEdit = ::GetDlgItem(_hSelf, IDC_EDIT_SEARCH);
+			_hSearchEdit = ::GetDlgItem(_hSelf, IDC_EDIT_DOCLIST_SEARCH);
 			_hClearBtn = ::GetDlgItem(_hSelf, IDC_DOCLIST_SEARCH_CLEAR);
 
 			const int editHeight = 20;
