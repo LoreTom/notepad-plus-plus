@@ -682,14 +682,7 @@ void VerticalFileSwitcher::layoutControls(int width, int height, bool fromInit)
 
 	if (fromInit)
 	{
-		if (isRTL)
-		{
-			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(btnSize + 4, 0));
-		}
-		else
-		{
-			::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
-		}
+		::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
 	}
 	else
 	{
