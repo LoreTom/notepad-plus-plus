@@ -657,7 +657,6 @@ static LRESULT CALLBACK funclstToolbarProc(HWND hwnd, UINT message, WPARAM wPara
 		}
 
 		case WM_CTLCOLOREDIT:
-		case WM_DRAWITEM:
 		{
 			return ::SendMessage(::GetParent(hwnd), message, wParam, lParam);
 		}
@@ -886,17 +885,17 @@ const int border = 2;
 int btnX = (2 + editWidth) - border - btnSize - pad;
 int btnY = 2 + border + pad;
 
-::CreateWindowEx(
-	0, WC_BUTTON, L"\u00D7",
-	WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+// 1. Create a 1-button flat toolbar (handles hover & click natively)
+HWND hClearToolbar = ::CreateWindowEx(
+	0, TOOLBARCLASSNAME, nullptr,
+	WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_LIST | CCS_NODIVIDER | CCS_NORESIZE | CCS_NOPARENTALIGN,
 	btnX, btnY, btnSize, btnSize,
-	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_BTN_CLEAR_SEARC_FUNCLIST), _hInst, nullptr);
+	_hToolbarMenu, nullptr, _hInst, nullptr);
 
-_hSearchEdit = ::CreateWindowEx(
-	WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
-	WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOHSCROLL,
-	2, 2, editWidth, editHeight,
-	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
+::SendMessage(hClearToolbar, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0);
+::SendMessage(hClearToolbar, TB_SETBITMAPSIZE, 0, MAKELPARAM(0, 0));
+::SendMessage(hClearToolbar, TB_SETBUTTONSIZE, 0, MAKELPARAM(btnSize, btnSize));
+::SendMessage(hClearToolbar, TB_SETPADDING, 0, MAKELPARAM(0, 0));
 
 if (_hFontSearchEdit == nullptr)
 {
@@ -907,10 +906,31 @@ if (_hFontSearchEdit == nullptr)
 
 if (_hFontSearchEdit != nullptr)
 {
+	::SendMessage(hClearToolbar, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
+}
+
+TBBUTTON tbb{};
+tbb.iBitmap = I_IMAGENONE;
+tbb.idCommand = IDC_BTN_CLEAR_SEARC_FUNCLIST;
+tbb.fsState = TBSTATE_ENABLED;
+tbb.fsStyle = BTNS_BUTTON | BTNS_NOPREFIX;
+tbb.iString = reinterpret_cast<INT_PTR>(L"\u00D7");
+::SendMessage(hClearToolbar, TB_ADDBUTTONS, 1, reinterpret_cast<LPARAM>(&tbb));
+
+// 2. Create _hSearchEdit as before
+_hSearchEdit = ::CreateWindowEx(
+	WS_EX_CLIENTEDGE, WC_EDIT, nullptr,
+	WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | ES_AUTOHSCROLL,
+	2, 2, editWidth, editHeight,
+	_hToolbarMenu, reinterpret_cast<HMENU>(IDC_SEARCHFIELD_FUNCLIST), _hInst, nullptr);
+
+if (_hFontSearchEdit != nullptr)
+{
 	::SendMessage(_hSearchEdit, WM_SETFONT, reinterpret_cast<WPARAM>(_hFontSearchEdit), MAKELPARAM(TRUE, 0));
 }
 
 ::SendMessage(_hSearchEdit, EM_SETMARGINS, EC_RIGHTMARGIN, MAKELPARAM(0, btnSize + 4));
+
 
 			_treeView.init(_hInst, _hSelf, IDC_LIST_FUNCLIST);
 			_treeViewSearchResult.init(_hInst, _hSelf, IDC_LIST_FUNCLIST_AUX);
@@ -926,30 +946,6 @@ if (_hFontSearchEdit != nullptr)
 
 			return TRUE;
 		}
-
-case WM_DRAWITEM:
-{
-	auto* pDraw = reinterpret_cast<LPDRAWITEMSTRUCT>(lParam);
-	if (pDraw->CtlID == IDC_BTN_CLEAR_SEARC_FUNCLIST)
-	{
-		bool isPressed = (pDraw->itemState & ODS_SELECTED) != 0;
-
-		::FillRect(pDraw->hDC, &pDraw->rcItem, ::GetSysColorBrush(isPressed ? COLOR_3DLIGHT : COLOR_3DFACE));
-		::FrameRect(pDraw->hDC, &pDraw->rcItem, ::GetSysColorBrush(COLOR_BTNSHADOW));
-
-		RECT rcText = pDraw->rcItem;
-		rcText.bottom -= 2;
-
-		HGDIOBJ oldFont = _hFontSearchEdit ? ::SelectObject(pDraw->hDC, _hFontSearchEdit) : nullptr;
-		::SetBkMode(pDraw->hDC, TRANSPARENT);
-		::SetTextColor(pDraw->hDC, ::GetSysColor(COLOR_BTNTEXT));
-		::DrawText(pDraw->hDC, L"\u00D7", 1, &rcText, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-		if (oldFont)
-			::SelectObject(pDraw->hDC, oldFont);
-		return TRUE;
-	}
-	break;
-}
 
 		case NPPM_INTERNAL_REFRESHDARKMODE:
 		{
