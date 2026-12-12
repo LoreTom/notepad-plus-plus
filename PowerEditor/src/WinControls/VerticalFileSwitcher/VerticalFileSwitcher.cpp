@@ -614,7 +614,7 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 
 		case WM_COMMAND:
 		{
-			if (id == IDC_DOCLIST_SEARCH_CLEAR)
+			if (LOWORD(wParam) == IDC_DOCLIST_SEARCH_CLEAR)
 			{
 				SetWindowTextW(_hSearchEdit, L"");
 				SetFocus(_hSearchEdit);
