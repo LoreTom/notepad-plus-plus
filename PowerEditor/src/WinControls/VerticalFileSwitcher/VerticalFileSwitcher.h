@@ -135,6 +135,7 @@ private:
 	BufferID _dragAnchorBufID = nullptr;
 	int _dragAnchorView = -1;
 
+	int getDropTarget(POINT listPoint) const;
 	void performDocDrop(int targetItem);
 
 	static COLORREF _bgColor;
