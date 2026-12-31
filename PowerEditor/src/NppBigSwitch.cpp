@@ -805,6 +805,20 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			return TRUE;
 		}
 
+		case NPPM_INTERNAL_TRANSFERDOC:
+		{
+			const BufferID bufferID = reinterpret_cast<BufferID>(wParam);
+			const int fromView = static_cast<int>(lParam);
+			DocTabView& docTab = (fromView == SUB_VIEW) ? _subDocTab : _mainDocTab;
+			if (docTab.getIndexByBuffer(bufferID) == -1)
+				return FALSE;
+
+			switchEditViewTo(fromView);
+			activateBuffer(bufferID, fromView);
+			docGotoAnotherEditView(TransferMove);
+			return TRUE;
+		}
+
 		case NPPM_INTERNAL_EXPORTFUNCLISTANDQUIT:
 		{
 			checkMenuItem(IDM_VIEW_FUNC_LIST, true);
