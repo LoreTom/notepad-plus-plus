@@ -768,7 +768,7 @@
 		#define SAVESETTINGS_PREFERENCES                0x01
 		#define SAVESETTINGS_UDL                        0x02
 	#define NPPM_INTERNAL_MOVEDOC                     (NOTEPADPLUS_USER_INTERNAL + 116) // wParam: view (MAIN_VIEW/SUB_VIEW), lParam: MAKELONG(fromIndex, toIndex) - moves a tab item inside its view without activating it (Document List drag-n-drop)
-	#define NPPM_INTERNAL_TRANSFERDOC                 (NOTEPADPLUS_USER_INTERNAL + 117) // wParam: BufferID, lParam: source view - moves the document to the other view
+	#define NPPM_INTERNAL_TRANSFERDOCS                 (NOTEPADPLUS_USER_INTERNAL + 117) // wParam: BufferID, lParam: source view - moves the document to the other view
 
 
 // See Notepad_plus_msgs.h
