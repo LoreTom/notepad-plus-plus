@@ -805,17 +805,51 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			return TRUE;
 		}
 
-		case NPPM_INTERNAL_TRANSFERDOC:
+		case NPPM_INTERNAL_TRANSFERDOCS:
 		{
-			const BufferID bufferID = reinterpret_cast<BufferID>(wParam);
+			const auto& bufferIDs = *reinterpret_cast<const std::vector<BufferID>*>(wParam);
 			const int fromView = static_cast<int>(lParam);
-			DocTabView& docTab = (fromView == SUB_VIEW) ? _subDocTab : _mainDocTab;
-			if (docTab.getIndexByBuffer(bufferID) == -1)
-				return FALSE;
+			const int toView = (fromView == SUB_VIEW) ? MAIN_VIEW : SUB_VIEW;
+			DocTabView& fromTab = (fromView == SUB_VIEW) ? _subDocTab : _mainDocTab;
+			DocTabView& toTab = (toView == SUB_VIEW) ? _subDocTab : _mainDocTab;
+			ScintillaEditView& fromEdit = (fromView == SUB_VIEW) ? _subEditView : _mainEditView;
+			ScintillaEditView& toEdit = (toView == SUB_VIEW) ? _subEditView : _mainEditView;
 
-			switchEditViewTo(fromView);
-			activateBuffer(bufferID, fromView);
-			docGotoAnotherEditView(TransferMove);
+			const BufferID shownBufID = fromTab.getBufferByIndex(fromTab.getCurrentTabIndex());
+			fromEdit.saveCurrentPos();
+
+			// Add all the documents to the other view, in order, without activating them
+			for (BufferID id : bufferIDs)
+			{
+				if (fromTab.getIndexByBuffer(id) == -1 || toTab.getIndexByBuffer(id) != -1)
+					continue;
+
+				loadBufferIntoView(id, toView, true); // true: keep a lone empty document, it may be the drop target
+				Buffer* buf = MainFileManager.getBufferByID(id);
+				buf->setPosition(buf->getPosition(&fromEdit), &toEdit);
+			}
+
+			auto closeInSource = [&](BufferID id)
+			{
+				if (fromTab.getIndexByBuffer(id) == -1)
+					return;
+
+				Buffer* buf = MainFileManager.getBufferByID(id);
+				const bool monitoringWasOn = buf->isMonitoringOn();
+				doClose(id, fromView); // turns monitoring off
+				if (monitoringWasOn)
+				{
+					monitoringStartOrStopAndUpdateUI(buf, true);
+					createMonitoringThread(buf);
+				}
+			};
+
+			// Close the shown document last, so the source view switches documents only once
+			std::vector<BufferID> closeOrder = bufferIDs;
+			std::stable_partition(closeOrder.begin(), closeOrder.end(), [&](BufferID id) { return id != shownBufID; });
+			for (BufferID id : closeOrder)
+				closeInSource(id);
+
 			return TRUE;
 		}
 
