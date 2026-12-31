@@ -884,19 +884,13 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 	if (initialTargetIndex == -1)
 		return;
 
-	std::vector<DraggedDoc> dragged;
-	std::vector<BufferViewInfo> otherViewFiles;
+	std::vector<BufferID> bufferIDs; // documents coming from the other view
 	for (const auto& file : selectedFiles)
 	{
 		if (file._iView != targetView)
-		{
-			otherViewFiles.push_back(file);
-			continue;
-		}
-		const int index = getDocIndex(file._bufID);
-		if (index != -1)
-			dragged.push_back({ file._bufID, index });
+			bufferIDs.push_back(file._bufID);
 	}
+
 	// Dragging down puts the documents after the target, dragging up puts them before it.
 	// The main view is listed above the sub view.
 	bool isAfterTarget = targetView == SUB_VIEW;
@@ -910,13 +904,14 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 	RECT targetRectBefore{};
 	const bool hasTargetRect = ListView_GetItemRect(hList, targetItem, &targetRectBefore, LVIR_BOUNDS) != FALSE;
 
-	bool anyTransferred = false;
-	for (const auto& file : otherViewFiles)
+	const int sourceView = (targetView == MAIN_VIEW) ? SUB_VIEW : MAIN_VIEW;
+	const bool anyTransferred = !bufferIDs.empty()
+		&& ::SendMessage(_hParent, NPPM_INTERNAL_TRANSFERDOCS, reinterpret_cast<WPARAM>(&bufferIDs), sourceView);
+
+	std::vector<DraggedDoc> dragged;
+	for (const auto& file : selectedFiles)
 	{
-		if (!::SendMessage(_hParent, NPPM_INTERNAL_TRANSFERDOC, reinterpret_cast<WPARAM>(file._bufID), file._iView))
-			continue;
-		anyTransferred = true;
-		const int index = getDocIndex(file._bufID);
+		const int index = getDocIndex(file._bufID); // -1 if not in the target view
 		if (index != -1)
 			dragged.push_back({ file._bufID, index });
 	}
@@ -928,6 +923,9 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 		return lhs._index < rhs._index;
 	};
 	std::sort(dragged.begin(), dragged.end(), sortByIndex);
+
+	// A clone selected in both views ends up as one document: place it only once
+	dragged.erase(std::unique(dragged.begin(), dragged.end(), [](const DraggedDoc& lhs, const DraggedDoc& rhs) { return lhs._bufID == rhs._bufID; }), dragged.end());
 
 	bool anyMoved = anyTransferred;
 	int nbPlaced = 0;
