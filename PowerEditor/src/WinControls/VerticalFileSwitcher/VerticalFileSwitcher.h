@@ -134,9 +134,14 @@ private:
 	bool _isDragging = false;
 	BufferID _dragAnchorBufID = nullptr;
 	int _dragAnchorView = -1;
+	HWND _hSearchEdit = nullptr;
 
-	int getDropTarget(POINT listPoint) const;
+	static constexpr int dropOnGroupHeader = -2;
+	bool _isOverGroupHeader = false;
+
+	int getDropTarget(POINT listPoint);
 	void performDocDrop(int targetItem);
+	void layoutControls(int width, int height);
 
 	static COLORREF _bgColor;
 	static LRESULT listViewNotifyCustomDraw(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, const VerticalFileSwitcherListView& flv);
