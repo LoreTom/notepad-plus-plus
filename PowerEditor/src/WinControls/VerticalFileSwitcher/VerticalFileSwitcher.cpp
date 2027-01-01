@@ -386,6 +386,13 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 		{
 			VerticalFileSwitcher::initPopupMenus();
 
+			_hSearchEdit = ::GetDlgItem(_hSelf, IDC_EDIT_DOCLIST_SEARCH);
+			if (_hSearchEdit != nullptr)
+			{
+	setFontForChild(_hSearchEdit);
+	::SendMessage(_hSearchEdit, EM_SETCUEBANNER, TRUE, (LPARAM)L"Type to filter...");
+			}
+
 			_fileListView.init(_hInst, _hSelf, IDC_LIST_DOCLIST, _hImaLst);
 			setFontForChild(_fileListView.getHSelf());
 			_fileListView.initList();
@@ -394,12 +401,19 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			::SetWindowSubclass(_hSelf, VerticalFileSwitcher::FileSwitcherNotifySubclass, static_cast<UINT_PTR>(SubclassID::first), reinterpret_cast<DWORD_PTR>(this));
 			::SetWindowSubclass(_fileListView.getHSelf(), VerticalFileSwitcher::ListViewParentNotifyProc, static_cast<UINT_PTR>(SubclassID::first), 0);
 
+			NppDarkMode::autoSubclassAndThemeChildControls(_hSelf);
+
+			RECT rc{};
+			::GetClientRect(_hSelf, &rc);
+			layoutControls(rc.right - rc.left, rc.bottom - rc.top);
+
 			return TRUE;
 		}
 
 		case NPPM_INTERNAL_REFRESHDARKMODE:
 		{
 			_fileListView.setDarkTheme();
+			NppDarkMode::autoThemeChildControls(_hSelf);
 			return TRUE;
 		}
 
@@ -416,8 +430,6 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 					hitInfo.pt.x = GET_X_LPARAM(lParam);
 					hitInfo.pt.y = GET_Y_LPARAM(lParam);
 
-					::ClientToScreen(getHSelf(), &hitInfo.pt);
-					::ScreenToClient(_fileListView.getHSelf(), &hitInfo.pt);
 					ListView_HitTest(_fileListView.getHSelf(), &hitInfo);
 			
 					if (hitInfo.iItem != -1)
@@ -444,17 +456,17 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 
 			const HWND hList = _fileListView.getHSelf();
 			const POINT mousePoint{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
-			RECT clientRect{};
-			::GetClientRect(getHSelf(), &clientRect);
-			const bool isInsidePanel = ::PtInRect(&clientRect, mousePoint) != FALSE;
 
 			POINT listPoint = mousePoint;
 			::ClientToScreen(getHSelf(), &listPoint);
 			::ScreenToClient(hList, &listPoint);
-			const int target = isInsidePanel ? getDropTarget(listPoint) : -1;
+			RECT listRect{};
+			::GetClientRect(hList, &listRect);
+			const int target = ::PtInRect(&listRect, listPoint) ? getDropTarget(listPoint) : -1;
 
+			_isOverGroupHeader = target == dropOnGroupHeader;
 			ListView_SetItemState(hList, -1, 0, LVIS_DROPHILITED);
-			if (target != -1)
+			if (target >= 0)
 				ListView_SetItemState(hList, target, LVIS_DROPHILITED, LVIS_DROPHILITED);
 			::SetCursor(::LoadCursor(_hInst, MAKEINTRESOURCE(target != -1 ? IDC_DRAG_TAB : IDC_DRAG_INTERDIT_TAB)));
 			return TRUE;
@@ -472,8 +484,11 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			const HWND hList = _fileListView.getHSelf();
 			const int target = ListView_GetNextItem(hList, -1, LVIS_DROPHILITED);
 			ListView_SetItemState(hList, -1, 0, LVIS_DROPHILITED);
-			if (target != -1)
+			if (_isOverGroupHeader)
+				performDocDrop(dropOnGroupHeader);
+			else if (target != -1)
 				performDocDrop(target);
+			_isOverGroupHeader = false;
 			return TRUE;
 		}
 
@@ -656,7 +671,7 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 		{
 			const int width = LOWORD(lParam);
 			const int height = HIWORD(lParam);
-			_fileListView.reSizeToWH(width, height);
+			layoutControls(width, height);
 			break;
 		}
 
@@ -674,6 +689,18 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 
 		case WM_COMMAND:
 		{
+			if (_hSearchEdit != nullptr && (HWND)lParam == _hSearchEdit && HIWORD(wParam) == EN_CHANGE)
+			{
+	const int len = ::GetWindowTextLengthW(_hSearchEdit);
+	std::wstring searchText;
+	if (len > 0)
+	{
+	 searchText.resize(static_cast<size_t>(len), L'\0');
+	 ::GetWindowTextW(_hSearchEdit, searchText.data(), static_cast<int>(searchText.size() + 1));
+	}
+	_fileListView.setFilter(searchText);
+	return TRUE;
+			}
 			popupMenuCmd(LOWORD(wParam));
 			break;
 		}
@@ -694,6 +721,33 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 			break;
 	}
 	return DockingDlgInterface::run_dlgProc(message, wParam, lParam);
+}
+
+void VerticalFileSwitcher::layoutControls(int width, int height)
+{
+	int listLeft = 0;
+	int listTop = 0;
+	int listWidth = width;
+	int listHeight = height;
+
+	if (_hSearchEdit != nullptr)
+	{
+		const int margin = DPIManagerV2::scale(4, _hSelf);
+		const int editHeight = DPIManagerV2::scale(20, _hSelf);
+		::SetWindowPos(_hSearchEdit, nullptr, margin, margin, width - 2 * margin, editHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+
+		listLeft = margin;
+		listTop = margin + editHeight + margin;
+		listWidth = width - 2 * margin;
+		listHeight = height - listTop - margin;
+	}
+
+	if (listWidth < 0)
+		listWidth = 0;
+	if (listHeight < 0)
+		listHeight = 0;
+
+	_fileListView.reSizeToWH(listLeft, listTop, listWidth, listHeight);
 }
 
 void VerticalFileSwitcher::initPopupMenus()
@@ -756,7 +810,7 @@ void VerticalFileSwitcher::display(bool toShow) const
 	_fileListView.ensureVisibleCurrentItem();	// without this call the current item may stay above visible area after the program startup
 }
 
-int VerticalFileSwitcher::getDropTarget(POINT listPoint) const
+int VerticalFileSwitcher::getDropTarget(POINT listPoint)
 {
 	const HWND hList = _fileListView.getHSelf();
 
@@ -788,7 +842,29 @@ int VerticalFileSwitcher::getDropTarget(POINT listPoint) const
 	if (hHeader && ::IsWindowVisible(hHeader))
 		::GetClientRect(hHeader, &headerRect);
 
-	if (listPoint.y < headerRect.bottom || listPoint.y < top)
+	if (listPoint.y < headerRect.bottom)
+		return first;
+
+	// The second group header is the boundary between the views: it's shown only if both have documents listed
+	if (ListView_IsGroupViewEnabled(hList))
+	{
+		bool hasMain = false;
+		bool hasSub = false;
+		for (int i = 0; i < nbItem; ++i)
+		{
+			if (_fileListView.getOpenedDocInfo(static_cast<size_t>(i))->_iView == MAIN_VIEW)
+				hasMain = true;
+			else
+				hasSub = true;
+		}
+
+		RECT groupRect{};
+		if (hasMain && hasSub && ListView_GetGroupRect(hList, SUB_VIEW, LVGGR_HEADER, &groupRect)
+			&& listPoint.y >= groupRect.top && listPoint.y < groupRect.bottom)
+			return dropOnGroupHeader;
+	}
+
+	if (listPoint.y < top)
 		return first;
 	if (listPoint.y >= bottom)
 		return last;
@@ -802,9 +878,17 @@ int VerticalFileSwitcher::getDropTarget(POINT listPoint) const
 
 void VerticalFileSwitcher::performDocDrop(int targetItem)
 {
-	OpenedDocInfo* odi = _fileListView.getOpenedDocInfo(static_cast<size_t>(targetItem));
-	const int targetView = odi->_iView;
-	const BufferID targetBuffer = static_cast<BufferID>(odi->_bufID);
+	// On the group header, the documents cross the boundary: to the end of main, or to the beginning of sub,
+	// depending on the view of the grabbed document
+	const bool isBoundaryDrop = targetItem == dropOnGroupHeader;
+	int targetView = (_dragAnchorView == MAIN_VIEW) ? SUB_VIEW : MAIN_VIEW;
+	BufferID targetBuffer = nullptr;
+	if (!isBoundaryDrop)
+	{
+		const OpenedDocInfo* odi = _fileListView.getOpenedDocInfo(static_cast<size_t>(targetItem));
+		targetView = odi->_iView;
+		targetBuffer = static_cast<BufferID>(odi->_bufID);
+	}
 
 	std::vector<BufferViewInfo> selectedFiles;
 	for (const auto& file : _fileListView.getSelectedFiles())
@@ -830,23 +914,17 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 		int _index;
 	};
 
-	const int initialTargetIndex = getDocIndex(targetBuffer);
-	if (initialTargetIndex == -1)
+	const int initialTargetIndex = isBoundaryDrop ? -1 : getDocIndex(targetBuffer);
+	if (!isBoundaryDrop && initialTargetIndex == -1)
 		return;
 
-	std::vector<DraggedDoc> dragged;
-	std::vector<BufferViewInfo> otherViewFiles;
+	std::vector<BufferID> bufferIDs; // documents coming from the other view
 	for (const auto& file : selectedFiles)
 	{
 		if (file._iView != targetView)
-		{
-			otherViewFiles.push_back(file);
-			continue;
-		}
-		const int index = getDocIndex(file._bufID);
-		if (index != -1)
-			dragged.push_back({ file._bufID, index });
+			bufferIDs.push_back(file._bufID);
 	}
+
 	// Dragging down puts the documents after the target, dragging up puts them before it.
 	// The main view is listed above the sub view.
 	bool isAfterTarget = targetView == SUB_VIEW;
@@ -858,15 +936,16 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 	const int activeView = static_cast<int>(::SendMessage(_hParent, NPPM_GETCURRENTVIEW, 0, 0));
 	const HWND hList = _fileListView.getHSelf();
 	RECT targetRectBefore{};
-	const bool hasTargetRect = ListView_GetItemRect(hList, targetItem, &targetRectBefore, LVIR_BOUNDS) != FALSE;
+	const bool hasTargetRect = !isBoundaryDrop && ListView_GetItemRect(hList, targetItem, &targetRectBefore, LVIR_BOUNDS) != FALSE;
 
-	bool anyTransferred = false;
-	for (const auto& file : otherViewFiles)
+	const int sourceView = (targetView == MAIN_VIEW) ? SUB_VIEW : MAIN_VIEW;
+	const bool anyTransferred = !bufferIDs.empty()
+		&& ::SendMessage(_hParent, NPPM_INTERNAL_TRANSFERDOCS, reinterpret_cast<WPARAM>(&bufferIDs), sourceView);
+
+	std::vector<DraggedDoc> dragged;
+	for (const auto& file : selectedFiles)
 	{
-		if (!::SendMessage(_hParent, NPPM_INTERNAL_TRANSFERDOC, reinterpret_cast<WPARAM>(file._bufID), file._iView))
-			continue;
-		anyTransferred = true;
-		const int index = getDocIndex(file._bufID);
+		const int index = getDocIndex(file._bufID); // -1 if not in the target view
 		if (index != -1)
 			dragged.push_back({ file._bufID, index });
 	}
@@ -879,17 +958,22 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 	};
 	std::sort(dragged.begin(), dragged.end(), sortByIndex);
 
+	// A clone selected in both views ends up as one document: place it only once
+	dragged.erase(std::unique(dragged.begin(), dragged.end(), [](const DraggedDoc& lhs, const DraggedDoc& rhs) { return lhs._bufID == rhs._bufID; }), dragged.end());
+
 	bool anyMoved = anyTransferred;
 	int nbPlaced = 0;
 	for (const auto& doc : dragged)
 	{
 		const int from = getDocIndex(doc._bufID);
 		const int targetIndex = getDocIndex(targetBuffer);
-		if (from == -1 || targetIndex == -1)
+		if (from == -1 || (!isBoundaryDrop && targetIndex == -1))
 			break;
 
 		int to = 0;
-		if (isAfterTarget)
+		if (isBoundaryDrop)
+			to = (targetView == SUB_VIEW) ? nbPlaced : static_cast<int>(::SendMessage(_hParent, NPPM_GETNBOPENFILES, 0, PRIMARY_VIEW)) - 1;
+		else if (isAfterTarget)
 			to = (from < targetIndex) ? targetIndex + nbPlaced : targetIndex + nbPlaced + 1;
 		else
 			to = (from < targetIndex) ? targetIndex - 1 : targetIndex;
@@ -906,8 +990,12 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 	if (!anyMoved)
 		return;
 
-	// Reactivate the previously active document, in whichever view it is now
-	const auto activePos = static_cast<int>(::SendMessage(_hParent, NPPM_GETPOSFROMBUFFERID, reinterpret_cast<WPARAM>(activeBuffer), activeView));
+	// A single moved document becomes the active one. Otherwise reactivate the previously
+	// active document, in whichever view it is now
+	const bool isSingle = selectedFiles.size() == 1;
+	const BufferID bufferToActivate = isSingle ? selectedFiles.front()._bufID : activeBuffer;
+	const int priorityView = isSingle ? targetView : activeView;
+	const auto activePos = static_cast<int>(::SendMessage(_hParent, NPPM_GETPOSFROMBUFFERID, reinterpret_cast<WPARAM>(bufferToActivate), priorityView));
 	if (activePos != -1)
 		::SendMessage(_hParent, NPPM_ACTIVATEDOC, (activePos >> 30) & 3, activePos & 0x3FFFFFFF);
 	::SendMessage(_hParent, NPPM_INTERNAL_DOCORDERCHANGED, 0, getDocIndex(dragged.back()._bufID));
@@ -917,6 +1005,21 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 	const int targetItemAfter = _fileListView.find(targetBuffer, targetView);
 	if (hasTargetRect && targetItemAfter != -1 && ListView_GetItemRect(hList, targetItemAfter, &targetRectAfter, LVIR_BOUNDS))
 		ListView_Scroll(hList, 0, targetRectAfter.top - targetRectBefore.top);
+
+	// The reload only selects the active document: restore a multi-selection
+	if (selectedFiles.size() > 1)
+	{
+		ListView_SetItemState(hList, -1, 0, LVIS_SELECTED);
+		for (const auto& file : selectedFiles)
+		{
+			const int index = _fileListView.find(file._bufID, targetView);
+			if (index != -1)
+				ListView_SetItemState(hList, index, LVIS_SELECTED, LVIS_SELECTED);
+		}
+	}
+
+	// Scrolls only if the active document is out of sight
+	_fileListView.ensureVisibleCurrentItem();
 }
 
 void VerticalFileSwitcher::activateDoc(OpenedDocInfo *odi) const
