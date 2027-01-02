@@ -805,7 +805,7 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			return TRUE;
 		}
 
-		case NPPM_INTERNAL_TRANSFERDOCS:
+		case NPPM_INTERNAL_DOCLIST_TRANSFERDOCS_TO_OTHER_VIEW:
 		{
 			const auto& bufferIDs = *reinterpret_cast<const std::vector<BufferID>*>(wParam);
 			const int fromView = static_cast<int>(lParam);
@@ -816,6 +816,8 @@ LRESULT Notepad_plus::process(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 			ScintillaEditView& toEdit = (toView == SUB_VIEW) ? _subEditView : _mainEditView;
 
 			const BufferID shownBufID = fromTab.getBufferByIndex(fromTab.getCurrentTabIndex());
+			if (NppParameters::getInstance().getNppGUI().isSnapshotMode())
+				MainFileManager.backupCurrentBuffer(); // the current document may have changes not yet backed up
 			fromEdit.saveCurrentPos();
 
 			// Add all the documents to the other view, in order, without activating them
