@@ -990,12 +990,11 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 	if (!anyMoved)
 		return;
 
-	// A single moved document becomes the active one. Otherwise reactivate the previously
-	// active document, in whichever view it is now
-	const bool isSingle = selectedFiles.size() == 1;
-	const BufferID bufferToActivate = isSingle ? selectedFiles.front()._bufID : activeBuffer;
-	const int priorityView = isSingle ? targetView : activeView;
-	const auto activePos = static_cast<int>(::SendMessage(_hParent, NPPM_GETPOSFROMBUFFERID, reinterpret_cast<WPARAM>(bufferToActivate), priorityView));
+	// The active document stays active if it was part of the selection, otherwise the first selected one becomes active
+	const bool isActiveSelected = std::any_of(selectedFiles.begin(), selectedFiles.end(),
+		[&](const BufferViewInfo& file) { return file._bufID == activeBuffer && file._iView == activeView; });
+	const BufferID bufferToActivate = isActiveSelected ? activeBuffer : selectedFiles.front()._bufID;
+	const auto activePos = static_cast<int>(::SendMessage(_hParent, NPPM_GETPOSFROMBUFFERID, reinterpret_cast<WPARAM>(bufferToActivate), targetView));
 	if (activePos != -1)
 		::SendMessage(_hParent, NPPM_ACTIVATEDOC, (activePos >> 30) & 3, activePos & 0x3FFFFFFF);
 	::SendMessage(_hParent, NPPM_INTERNAL_DOCORDERCHANGED, 0, getDocIndex(dragged.back()._bufID));
@@ -1006,16 +1005,13 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 	if (hasTargetRect && targetItemAfter != -1 && ListView_GetItemRect(hList, targetItemAfter, &targetRectAfter, LVIR_BOUNDS))
 		ListView_Scroll(hList, 0, targetRectAfter.top - targetRectBefore.top);
 
-	// The reload only selects the active document: restore a multi-selection
-	if (selectedFiles.size() > 1)
+	// The reload only selects the active document: restore the selection
+	ListView_SetItemState(hList, -1, 0, LVIS_SELECTED);
+	for (const auto& file : selectedFiles)
 	{
-		ListView_SetItemState(hList, -1, 0, LVIS_SELECTED);
-		for (const auto& file : selectedFiles)
-		{
-			const int index = _fileListView.find(file._bufID, targetView);
-			if (index != -1)
-				ListView_SetItemState(hList, index, LVIS_SELECTED, LVIS_SELECTED);
-		}
+		const int index = _fileListView.find(file._bufID, targetView);
+		if (index != -1)
+			ListView_SetItemState(hList, index, LVIS_SELECTED, LVIS_SELECTED);
 	}
 
 	// Scrolls only if the active document is out of sight
