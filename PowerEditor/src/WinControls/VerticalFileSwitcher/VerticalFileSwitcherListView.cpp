@@ -219,7 +219,7 @@ void VerticalFileSwitcherListView::reload()
 	initList();
 
 	RECT rc{};
-	::GetClientRect(_hParent, &rc);
+	::GetWindowRect(_hSelf, &rc); // the list is narrower than its parent
 	resizeColumns(rc.right - rc.left);
 	::SendMessage(_hParent, WM_SETREDRAW, true, 0);
 	::SendMessage(_hSelf, WM_SETREDRAW, true, 0);
