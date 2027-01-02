@@ -140,6 +140,8 @@ private:
 	bool _isOverGroupHeader = false;
 
 	int getDropTarget(POINT listPoint);
+	static constexpr UINT_PTR dragScrollTimerId = 1;
+	void scrollWhileDragging();
 	void performDocDrop(int targetItem);
 	void layoutControls(int width, int height);
 
