@@ -449,6 +449,18 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 		}
 
 
+		case WM_TIMER:
+		{
+			if (wParam != dragScrollTimerId)
+				break;
+
+			if (_isDragging)
+				scrollWhileDragging();
+			else
+				::KillTimer(_hSelf, dragScrollTimerId);
+			return TRUE;
+		}
+
 		case WM_MOUSEMOVE:
 		{
 			if (!_isDragging)
@@ -536,6 +548,7 @@ intptr_t CALLBACK VerticalFileSwitcher::run_dlgProc(UINT message, WPARAM wParam,
 
 					::SetCapture(getHSelf());
 					_isDragging = true;
+					::SetTimer(_hSelf, dragScrollTimerId, 100, nullptr);
 					::SetCursor(::LoadCursor(_hInst, MAKEINTRESOURCE(IDC_DRAG_TAB)));
 					return TRUE;
 				}
@@ -876,6 +889,43 @@ int VerticalFileSwitcher::getDropTarget(POINT listPoint)
 	return isOnItem ? hitInfo.iItem : -1;
 }
 
+// Scrolls the list by one row while the cursor is near its top or bottom edge
+void VerticalFileSwitcher::scrollWhileDragging()
+{
+	const HWND hList = _fileListView.getHSelf();
+
+	POINT cursor{};
+	::GetCursorPos(&cursor);
+	POINT listPoint = cursor;
+	::ScreenToClient(hList, &listPoint);
+
+	RECT listRect{};
+	::GetClientRect(hList, &listRect);
+	RECT itemRect{};
+	if (!::PtInRect(&listRect, listPoint) || !ListView_GetItemRect(hList, 0, &itemRect, LVIR_BOUNDS))
+		return;
+
+	RECT headerRect{};
+	const HWND hHeader = ListView_GetHeader(hList);
+	if (hHeader && ::IsWindowVisible(hHeader))
+		::GetClientRect(hHeader, &headerRect);
+
+	const int rowHeight = itemRect.bottom - itemRect.top;
+	int dy = 0;
+	if (listPoint.y < headerRect.bottom + rowHeight)
+		dy = -rowHeight;
+	else if (listPoint.y >= listRect.bottom - rowHeight)
+		dy = rowHeight;
+	else
+		return;
+
+	ListView_Scroll(hList, 0, dy);
+
+	// The list moved under the cursor: update the drop target and the cursor shape
+	::ScreenToClient(_hSelf, &cursor);
+	::SendMessage(_hSelf, WM_MOUSEMOVE, 0, MAKELPARAM(cursor.x, cursor.y));
+}
+
 void VerticalFileSwitcher::performDocDrop(int targetItem)
 {
 	// On the group header, the documents cross the boundary: to the end of main, or to the beginning of sub,
@@ -940,7 +990,7 @@ void VerticalFileSwitcher::performDocDrop(int targetItem)
 
 	const int sourceView = (targetView == MAIN_VIEW) ? SUB_VIEW : MAIN_VIEW;
 	const bool anyTransferred = !bufferIDs.empty()
-		&& ::SendMessage(_hParent, NPPM_INTERNAL_TRANSFERDOCS, reinterpret_cast<WPARAM>(&bufferIDs), sourceView);
+		&& ::SendMessage(_hParent, NPPM_INTERNAL_DOCLIST_TRANSFERDOCS_TO_OTHER_VIEW, reinterpret_cast<WPARAM>(&bufferIDs), sourceView);
 
 	std::vector<DraggedDoc> dragged;
 	for (const auto& file : selectedFiles)
